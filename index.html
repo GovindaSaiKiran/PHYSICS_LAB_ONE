@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LED Threshold Voltage & Power Simulator</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="glass-panel main-header">
+        <div class="logo-area">
+            <h1>LED Threshold Voltage & Power Characteristics Simulator</h1>
+            <h2>Aurora Higher Education and Research Academy</h2>
+        </div>
+        <div class="status-indicator">
+            <div class="dot online"></div>
+            <span>System Active</span>
+        </div>
+    </header>
+
+    <main class="dashboard">
+        <!-- Control Panel -->
+        <section class="glass-panel controls-panel">
+            <h3>Control Panel</h3>
+            <div class="control-group">
+                <label for="led-select">LED Type</label>
+                <select id="led-select">
+                    <option value="red">Red LED (Vth ≈ 1.72V)</option>
+                    <option value="green">Green LED (Vth ≈ 2.25V)</option>
+                    <option value="blue">Blue LED (Vth ≈ 2.95V)</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="resistor-select">Current Limiting Resistor (R)</label>
+                <select id="resistor-select">
+                    <option value="220">220 Ω</option>
+                    <option value="330">330 Ω</option>
+                    <option value="470">470 Ω</option>
+                    <option value="1000">1 kΩ</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="vs-slider">DC Power Supply (Vs): <span class="highlight" id="vs-val">0.00</span> V</label>
+                <div class="slider-container">
+                    <input type="range" id="vs-slider" min="0" max="5" step="0.01" value="0">
+                    <input type="number" id="vs-input" min="0" max="5" step="0.01" value="0">
+                </div>
+            </div>
+            <button id="record-btn" class="btn primary-btn">RECORD READING</button>
+        </section>
+
+        <!-- Visualization Panel -->
+        <section class="glass-panel visual-panel">
+            <h3>Circuit Visualization</h3>
+            <div class="schematic-container" id="schematic-container">
+                <svg viewBox="0 0 500 250" width="100%" height="100%">
+                    <defs>
+                        <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feGaussianBlur stdDeviation="8" result="blur" />
+                            <feMerge>
+                                <feMergeNode in="blur" />
+                                <feMergeNode in="SourceGraphic" />
+                            </feMerge>
+                        </filter>
+                    </defs>
+                    <!-- Wires -->
+                    <polyline points="70,180 70,70 180,70" fill="none" stroke="#64748b" stroke-width="3"/>
+                    <polyline class="electron-flow" points="70,180 70,70 180,70" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="5 15"/>
+                    
+                    <!-- Resistor -->
+                    <polyline points="180,70 190,50 210,90 230,50 250,90 260,70 280,70" fill="none" stroke="#cbd5e1" stroke-width="3"/>
+                    <text x="220" y="40" fill="#94a3b8" text-anchor="middle" font-family="monospace" font-size="14">R = <tspan id="svg-r-val">220</tspan>Ω</text>
+                    
+                    <!-- Wire R to LED -->
+                    <polyline points="280,70 400,70 400,100" fill="none" stroke="#64748b" stroke-width="3"/>
+                    <polyline class="electron-flow" points="280,70 400,70 400,100" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="5 15"/>
+                    
+                    <!-- LED -->
+                    <g id="svg-led" transform="translate(400, 120)">
+                        <polygon points="-15,-20 15,-20 0,0" fill="var(--current-led)" stroke="#fff" stroke-width="2" id="led-triangle"/>
+                        <line x1="-20" y1="0" x2="20" y2="0" stroke="#fff" stroke-width="3"/>
+                        <!-- Light rays -->
+                        <line x1="15" y1="-10" x2="35" y2="-30" stroke="var(--current-led)" stroke-width="2" id="led-ray-1" opacity="0"/>
+                        <line x1="25" y1="0" x2="50" y2="-10" stroke="var(--current-led)" stroke-width="2" id="led-ray-2" opacity="0"/>
+                    </g>
+                    
+                    <!-- Wire LED to Ground -->
+                    <polyline points="400,120 400,180 70,180" fill="none" stroke="#64748b" stroke-width="3"/>
+                    <polyline class="electron-flow" points="400,120 400,180 70,180" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="5 15"/>
+                    
+                    <!-- Power Supply -->
+                    <rect x="40" y="150" width="60" height="60" rx="5" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+                    <text x="70" y="175" fill="#e2e8f0" text-anchor="middle" font-size="16" font-weight="bold">Vs</text>
+                    <text x="70" y="200" fill="#38bdf8" text-anchor="middle" font-size="12" font-family="monospace" id="svg-vs-val">0.00V</text>
+                    
+                    <!-- Voltmeter -->
+                    <polyline points="320,70 320,30 450,30 450,150 400,150" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="4"/>
+                    <circle cx="385" cy="30" r="20" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+                    <text x="385" y="36" fill="#e2e8f0" text-anchor="middle" font-size="16" font-weight="bold">V</text>
+                    <text x="385" y="65" fill="#38bdf8" text-anchor="middle" font-size="12" font-family="monospace" id="svg-vf-val">0.00V</text>
+                    
+                    <!-- Ammeter -->
+                    <circle cx="130" cy="70" r="20" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+                    <text x="130" y="76" fill="#e2e8f0" text-anchor="middle" font-size="16" font-weight="bold">A</text>
+                    <text x="130" y="105" fill="#38bdf8" text-anchor="middle" font-size="12" font-family="monospace" id="svg-if-val">0.00mA</text>
+                </svg>
+            </div>
+        </section>
+
+        <!-- Meters Panel -->
+        <section class="glass-panel meters-panel">
+            <h3>Digital Instruments</h3>
+            <div class="meter-grid">
+                <div class="meter">
+                    <div class="meter-title">Forward Voltage (Vf)</div>
+                    <div class="meter-display" id="meter-vf">0.00 V</div>
+                </div>
+                <div class="meter">
+                    <div class="meter-title">Forward Current (If)</div>
+                    <div class="meter-display" id="meter-if">0.00 mA</div>
+                </div>
+                <div class="meter">
+                    <div class="meter-title">Power (P)</div>
+                    <div class="meter-display" id="meter-p">0.00 mW</div>
+                </div>
+                <div class="meter">
+                    <div class="meter-title">Estimated Vth</div>
+                    <div class="meter-display highlight-display" id="meter-vth">- V</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Data Table Panel -->
+        <section class="glass-panel table-panel">
+            <div class="panel-header">
+                <h3>Observation Table</h3>
+                <div class="actions">
+                    <button id="clear-table-btn" class="btn secondary-btn">Clear</button>
+                    <button id="export-csv-btn" class="btn secondary-btn">Export CSV</button>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table id="data-table">
+                    <thead>
+                        <tr>
+                            <th>Step</th>
+                            <th>Vs (V)</th>
+                            <th>Vf (V)</th>
+                            <th>If (mA)</th>
+                            <th>P (mW)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Rows injected via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Graphs Panel -->
+        <section class="glass-panel graphs-panel">
+            <h3>Characteristics Graphs</h3>
+            <div class="graphs-container">
+                <div class="graph-box">
+                    <canvas id="iv-graph"></canvas>
+                </div>
+                <div class="graph-box">
+                    <canvas id="pv-graph"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Theory Panel -->
+        <section class="glass-panel theory-panel">
+            <h3>Theory & Formulas</h3>
+            <div class="content-text">
+                <p><strong>Light Emitting Diode (LED):</strong> A semiconductor p-n junction diode that emits light when a suitable forward voltage is applied. The color of light depends on the energy bandgap (E<sub>g</sub>) of the semiconductor material.</p>
+                <p><strong>Threshold Voltage (Vth):</strong> The minimum forward voltage at which the diode starts conducting significantly and emitting light.</p>
+                <div class="formulas">
+                    <div class="formula">P = V<sub>f</sub> × I<sub>f</sub></div>
+                    <div class="formula">E<sub>g</sub> = hν = hc/λ</div>
+                    <div class="formula">V<sub>th</sub> ≈ E<sub>g</sub> / e</div>
+                </div>
+            </div>
+            <button id="generate-report-btn" class="btn primary-btn mt-10">GENERATE LAB REPORT</button>
+        </section>
+    </main>
+
+    <!-- Lab Report Modal -->
+    <div id="report-modal" class="modal">
+        <div class="modal-content glass-panel">
+            <button class="close-btn" id="close-modal-btn">&times;</button>
+            <div id="report-body" class="report-body"></div>
+            <button id="print-btn" class="btn primary-btn mt-10" onclick="window.print()">Print Report</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
